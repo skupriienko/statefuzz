@@ -19,7 +19,7 @@ from fuzz_state_machine.fuzz import FSMSequenceEngine
 from fuzz_state_machine.oracle import PlanFuzzValidator
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
         description="Fuzz State Machine Engine (FSME) — Invariant Fuzzer & Planning Validator for AI Agents"
     )

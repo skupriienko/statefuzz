@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""engine.py — Fuzz State Machine Engine (FSME) for AI Execution Sequences.
-
-Generates state sequences, enforces safety and progress invariants,
-and generates Golden State sequences for agent planning.
-"""
+"""fuzz.py — Fuzz State Machine Engine (FSME) for AI Execution Sequences."""
 
 from __future__ import annotations
 
 import random
-from enum import StrEnum
+from enum import Enum
 from typing import Any
 
 
-class TaskState(StrEnum):
+class TaskState(str, Enum):
     IDLE = "STATE_IDLE"
     REASONING = "STATE_REASONING"
     DOC_RESOLUTION = "STATE_DOC_RESOLUTION"
@@ -44,7 +40,7 @@ VALID_TRANSITIONS: dict[TaskState, list[TaskState]] = {
 
 
 class FSMOracle:
-    """Verifies that a state sequence conforms to safety and progress invariants."""
+    """Verifies that a state sequence conforms to safety, transition, and progress invariants."""
 
     @staticmethod
     def validate_sequence(
@@ -64,6 +60,16 @@ class FSMOracle:
         if not is_mutation_task and TaskState.MUTATION_PREPARE in sequence:
             return False, "Scope Violation: Read-only task entered MUTATION_PREPARE"
 
+        # Rule 3: Verify every transition edge against VALID_TRANSITIONS
+        for i in range(len(sequence) - 1):
+            curr_state = sequence[i]
+            next_state = sequence[i + 1]
+            if next_state not in VALID_TRANSITIONS.get(curr_state, []):
+                return (
+                    False,
+                    f"Illegal transition: {curr_state.value} -> {next_state.value}",
+                )
+
         # Rule 3: Must terminate at SYNTHESIS
         if sequence[-1] != TaskState.SYNTHESIS:
             return False, f"Sequence does not terminate at SYNTHESIS (ends with {sequence[-1]})"
@@ -76,17 +82,15 @@ class FSMOracle:
 
 
 class FSMSequenceEngine:
-    """Stochastic generator and golden sequence evaluator."""
+    """Stochastic generator and golden sequence evaluator with isolated PRNG."""
 
-    def __init__(self, seed: int | None = None):
-        if seed is not None:
-            random.seed(seed)
+    def __init__(self, seed: int | None = None) -> None:
+        self._rng = random.Random(seed)  # nosec B311
 
     def generate_sequence(
         self, intent: str = "investigation", is_mutation: bool = False, max_fuzz_attempts: int = 50
     ) -> dict[str, Any]:
         """Fuzz a valid state sequence matching the requested intent."""
-        # Fast path: Golden sequences
         if intent == "docs_lookup":
             states = [TaskState.DOC_RESOLUTION, TaskState.SANDBOX_COMPUTE, TaskState.SYNTHESIS]
             return {
@@ -95,7 +99,7 @@ class FSMSequenceEngine:
                 "status": "GOLDEN_SEQUENCE",
                 "verified": True,
             }
-        elif intent == "refactoring":
+        if intent == "refactoring":
             states = [
                 TaskState.REASONING,
                 TaskState.SANDBOX_COMPUTE,
@@ -110,9 +114,8 @@ class FSMSequenceEngine:
                 "verified": True,
             }
 
-        # Stochastic Fuzzing
         for attempt in range(1, max_fuzz_attempts + 1):
-            curr = random.choice([TaskState.REASONING, TaskState.DOC_RESOLUTION])
+            curr = self._rng.choice([TaskState.REASONING, TaskState.DOC_RESOLUTION])
             seq = [curr]
             while curr != TaskState.SYNTHESIS and len(seq) < 8:
                 choices = VALID_TRANSITIONS.get(curr, [])
@@ -123,7 +126,7 @@ class FSMSequenceEngine:
                     if not is_mutation
                     else choices
                 )
-                curr = random.choice(filtered or choices)
+                curr = self._rng.choice(filtered or choices)
                 seq.append(curr)
 
             valid, _reason = FSMOracle.validate_sequence(seq, is_mutation_task=is_mutation)

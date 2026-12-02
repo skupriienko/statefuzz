@@ -21,3 +21,14 @@ venv/
 .vscode/
 *.swp
 .ruff_cache/
+
+# Verification & Build Artifacts
+.mypy_cache/
+.hypothesis/
+coverage.xml
+mutants/
+.mutmut-cache
+rust/target/
+*.db
+*.sqlite
+*.sqlite3
