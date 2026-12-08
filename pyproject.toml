@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fuzz-state-machine"
-version = "1.1.0"
-description = "Deterministic Invariant Fuzzing & Plan State Machine Engine for AI Agents"
+name = "statefuzz"
+version = "1.1.1"
+description = "Catches unreachable states, terminal leaks, and infinite retry cycles in AI agent plans before execution using 7 formal graph invariants and SplitMix64 path fuzzing."
 readme = "README.md"
 authors = [
     { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
@@ -51,18 +51,18 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/skupriienko/fuzz-state-machine"
-Repository = "https://github.com/skupriienko/fuzz-state-machine"
-Issues = "https://github.com/skupriienko/fuzz-state-machine/issues"
+Homepage = "https://github.com/skupriienko/statefuzz"
+Repository = "https://github.com/skupriienko/statefuzz"
+Issues = "https://github.com/skupriienko/statefuzz/issues"
 
 [project.scripts]
-fsm-engine = "fuzz_state_machine.cli:main"
+fsm-engine = "statefuzz.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-fuzz_state_machine = ["py.typed"]
+statefuzz = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -74,7 +74,7 @@ markers = [
 ]
 
 [tool.mutmut]
-paths_to_mutate = ["src/fuzz_state_machine/"]
+paths_to_mutate = ["src/statefuzz/"]
 tests_dir = ["tests/"]
 also_copy = ["pyproject.toml", "README.md", "LICENSE", "examples/"]
 pytest_add_cli_args = ["-p", "no:randomly", "-p", "no:cacheprovider"]

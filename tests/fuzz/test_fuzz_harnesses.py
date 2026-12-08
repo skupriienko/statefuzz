@@ -1,10 +1,10 @@
-"""Fuzzing harnesses for fuzz_state_machine (atheris-compatible + >=300 adversarial inputs)."""
+"""Fuzzing harnesses for statefuzz (atheris-compatible + >=300 adversarial inputs)."""
 
 from __future__ import annotations
 
 import random
 
-from fuzz_state_machine.oracle import PlanFuzzValidator, simple_yaml_parse
+from statefuzz.oracle import PlanFuzzValidator, simple_yaml_parse
 
 try:
     import atheris  # type: ignore[import-not-found]

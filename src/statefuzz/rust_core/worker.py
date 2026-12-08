@@ -11,7 +11,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fuzz_state_machine.rust_core.fallback import check_invariants_py, fuzz_walks_py
+from statefuzz.rust_core.fallback import check_invariants_py, fuzz_walks_py
 
 
 def _find_binary() -> Path | None:

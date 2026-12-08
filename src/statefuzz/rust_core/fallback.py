@@ -1,10 +1,10 @@
-"""1:1 pure-Python fallback for fuzz_state_machine.rust_core."""
+"""1:1 pure-Python fallback for statefuzz.rust_core."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from fuzz_state_machine.oracle import PlanFuzzValidator
+from statefuzz.oracle import PlanFuzzValidator
 
 
 def check_invariants_py(

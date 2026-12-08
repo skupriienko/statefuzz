@@ -1,8 +1,8 @@
-"""Quickstart example for fuzz_state_machine."""
+"""Quickstart example for statefuzz."""
 
 from __future__ import annotations
 
-from fuzz_state_machine import FSMSequenceEngine, PlanFuzzValidator
+from statefuzz import FSMSequenceEngine, PlanFuzzValidator
 
 
 def main() -> None:

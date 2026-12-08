@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 with secondary CalVer release tracking (`YYYY.MM.DD.N`).
 
+## [1.1.1] - 2026-12-08
+
+### Changed
+- Renamed package and repository from `fuzz-state-machine` (`fuzz_state_machine`) to `statefuzz` (`statefuzz`).
+- Added `docs/spec.md`, updated `README.md` with technical architecture reference and maintainer metadata, and refreshed package description.
+
 ## [1.1.0] - 2026-11-03 (CalVer: 2026.11.03.1)
 
 ### Changed
@@ -16,7 +22,7 @@ with secondary CalVer release tracking (`YYYY.MM.DD.N`).
 ## [1.0.0] - 2026-11-02 (CalVer: 2026.11.02.1)
 
 ### Added
-- Initial public open-source release of `fuzz-state-machine` (Deterministic Invariant Fuzzer & Planning State Machine Engine).
+- Initial public open-source release of `statefuzz` (Deterministic Invariant Fuzzer & Planning State Machine Engine).
 - Formal 7-invariant state machine verification for agent multi-step plans.
 - Stochastic 100-walk path fuzzing detecting deadlock and cycle risks in <10ms.
 - Standard PEP 517/621 packaging with zero external runtime dependencies.

@@ -1,10 +1,10 @@
 """Pure safe Rust core bridge with 1:1 pure-Python fallback."""
 
-from fuzz_state_machine.rust_core.fallback import (
+from statefuzz.rust_core.fallback import (
     check_invariants_py,
     fuzz_walks_py,
 )
-from fuzz_state_machine.rust_core.worker import (
+from statefuzz.rust_core.worker import (
     RustWorker,
     check_invariants,
     fuzz_walks,

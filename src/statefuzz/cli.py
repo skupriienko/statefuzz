@@ -15,8 +15,8 @@ SRC_DIR = Path(__file__).resolve().parent.parent
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from fuzz_state_machine.fuzz import FSMSequenceEngine
-from fuzz_state_machine.oracle import PlanFuzzValidator
+from statefuzz.fuzz import FSMSequenceEngine
+from statefuzz.oracle import PlanFuzzValidator
 
 
 def main() -> None:
@@ -108,7 +108,7 @@ def main() -> None:
                         "sub_loop_structure": "Unstructured (ad-hoc tool guessing)",
                         "planning_reliability_score": "41.3 / 100",
                     },
-                    "after_fuzz_state_machine": {
+                    "after_statefuzz": {
                         "planning_hallucination_rate": "0.0% (Formal invariant gate)",
                         "runaway_loop_rate": "0.0% (Stochastic 100-walk cycle fuzzing)",
                         "unreachable_deadlocks": "0.0% (Invariant 5 & Invariant 7 verified)",

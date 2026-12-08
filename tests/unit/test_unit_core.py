@@ -1,4 +1,4 @@
-"""Unit tests for fuzz_state_machine bug fixes and core invariants."""
+"""Unit tests for statefuzz bug fixes and core invariants."""
 
 from __future__ import annotations
 
@@ -6,18 +6,18 @@ import builtins
 import random
 from typing import Any
 
-from fuzz_state_machine import (
+from statefuzz import (
     FSMOracle,
     FSMSequenceEngine,
     PlanFuzzValidator,
     TaskState,
     __version__,
 )
-from fuzz_state_machine.oracle import simple_yaml_parse
+from statefuzz.oracle import simple_yaml_parse
 
 
 def test_version_and_state_dedup() -> None:
-    assert __version__ == "1.1.0"
+    assert __version__ == "1.1.1"
     val = PlanFuzzValidator(
         {
             "states": ["a", "a", "b"],

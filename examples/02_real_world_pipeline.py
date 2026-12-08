@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fuzz_state_machine import PlanFuzzValidator
+from statefuzz import PlanFuzzValidator
 
 
 def main() -> None:

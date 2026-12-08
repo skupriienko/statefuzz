@@ -1,5 +1,5 @@
 ---
-name: fuzz-state-machine
+name: statefuzz
 type: Skill
 description: Mandatory planning validator and execution sequence fuzzer. Enforces formal state machine invariants (2<=states<=32, single start, stable terminals, reachability, zero deadlocks) and stochastic path fuzzing on any multi-step AI plan. Generates Golden Execution Sequences.
 version: 1.0.0

@@ -1,10 +1,10 @@
-"""Edge cases and 100k-walk Rust/Python benchmark for fuzz_state_machine."""
+"""Edge cases and 100k-walk Rust/Python benchmark for statefuzz."""
 
 from __future__ import annotations
 
 import time
 
-from fuzz_state_machine.rust_core import (
+from statefuzz.rust_core import (
     fuzz_walks,
     fuzz_walks_py,
     is_rust_available,

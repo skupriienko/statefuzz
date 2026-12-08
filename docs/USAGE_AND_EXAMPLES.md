@@ -3,7 +3,7 @@
 ## Python API
 
 ```python
-from fuzz_state_machine import FSMOracle, PlanFuzzValidator, TaskState
+from statefuzz import FSMOracle, PlanFuzzValidator, TaskState
 
 val = PlanFuzzValidator("examples/valid_plan.md")
 ok, errors = val.validate_invariants()

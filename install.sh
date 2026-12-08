@@ -49,10 +49,10 @@ chmod +x "${TARGET_DIR}/bin/fsm-engine"
 log_ok "CLI installed -> ${TARGET_DIR}/bin/fsm-engine"
 
 # 2. Install Agent Skill & Module integration
-SKILLS_DIR="${TARGET_DIR}/.agents/skills/fuzz-state-machine"
+SKILLS_DIR="${TARGET_DIR}/.agents/skills/statefuzz"
 mkdir -p "${SKILLS_DIR}/src"
 cp "${SCRIPT_DIR}/SKILL.md" "${SKILLS_DIR}/SKILL.md"
-cp -r "${SCRIPT_DIR}/src/fuzz_state_machine" "${SKILLS_DIR}/src/"
+cp -r "${SCRIPT_DIR}/src/statefuzz" "${SKILLS_DIR}/src/"
 log_ok "Agent Skill & library installed -> ${SKILLS_DIR}"
 
 # 3. Inject Mandatory Planning Invariant into ALL AI Tools

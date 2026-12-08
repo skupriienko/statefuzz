@@ -1,4 +1,4 @@
-"""Property-based tests and Rust<->Python parity for fuzz_state_machine."""
+"""Property-based tests and Rust<->Python parity for statefuzz."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, rule
 
-from fuzz_state_machine import FSMOracle, TaskState
-from fuzz_state_machine.rust_core import (
+from statefuzz import FSMOracle, TaskState
+from statefuzz.rust_core import (
     check_invariants,
     check_invariants_py,
     is_rust_available,

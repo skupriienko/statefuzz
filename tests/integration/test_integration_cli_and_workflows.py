@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from fuzz_state_machine.rust_core import (
+from statefuzz.rust_core import (
     check_invariants,
     fuzz_walks,
     is_rust_available,
@@ -20,7 +20,7 @@ def test_cli_validate_and_generate() -> None:
         [
             sys.executable,
             "-m",
-            "fuzz_state_machine.cli",
+            "statefuzz.cli",
             "validate",
             str(root / "examples" / "valid_plan.md"),
             "--trials",
@@ -36,7 +36,7 @@ def test_cli_validate_and_generate() -> None:
         [
             sys.executable,
             "-m",
-            "fuzz_state_machine.cli",
+            "statefuzz.cli",
             "generate",
             "--intent",
             "refactoring",
