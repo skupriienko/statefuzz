@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=75.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "statefuzz"
-version = "1.1.1"
+version = "1.1.2"
 description = "Catches unreachable states, terminal leaks, and infinite retry cycles in AI agent plans before execution using 7 formal graph invariants and SplitMix64 path fuzzing."
 readme = "README.md"
 authors = [
@@ -36,16 +36,16 @@ yaml = [
 ]
 test = [
     "pytest>=8.0.0",
-    "pytest-cov>=4.1.0",
+    "pytest-cov>=5.0.0",
 ]
 dev = [
     "pyyaml>=6.0.0",
     "pytest>=8.0.0",
-    "pytest-cov>=4.1.0",
-    "ruff>=0.4.0",
-    "mypy>=1.9.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.11.0",
+    "mypy>=1.14.0",
     "hypothesis>=6.0.0",
-    "build>=1.1.0",
+    "build>=1.2.0",
     "twine>=5.0.0",
     "pre-commit>=3.6.0",
 ]

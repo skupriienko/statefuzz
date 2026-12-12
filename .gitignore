@@ -32,3 +32,6 @@ rust/target/
 *.db
 *.sqlite
 *.sqlite3
+
+target/
+htmlcov/

@@ -8,7 +8,7 @@ from statefuzz.fuzz import (
 )
 from statefuzz.oracle import PlanFuzzValidator
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 
 __all__ = [
     "VALID_TRANSITIONS",

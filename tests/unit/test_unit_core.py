@@ -17,7 +17,7 @@ from statefuzz.oracle import simple_yaml_parse
 
 
 def test_version_and_state_dedup() -> None:
-    assert __version__ == "1.1.1"
+    assert __version__ == "1.1.2"
     val = PlanFuzzValidator(
         {
             "states": ["a", "a", "b"],
