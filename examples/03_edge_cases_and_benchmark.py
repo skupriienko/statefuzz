@@ -29,8 +29,8 @@ def main() -> None:
 
     print(
         f"Rust available: {is_rust_available()} | "
-        f"py_walks={py_res['walks']} ({t_py*1000:.2f}ms) | "
-        f"rs_walks={rs_res['walks']} ({t_rs*1000:.2f}ms)"
+        f"py_walks={py_res['walks']} ({t_py * 1000:.2f}ms) | "
+        f"rs_walks={rs_res['walks']} ({t_rs * 1000:.2f}ms)"
     )
 
 
