@@ -1,95 +1,114 @@
-# Architecture — statefuzz
+# `statefuzz` Architecture (`v1.1.1`)
 
-## Overview
+`statefuzz` verifies finite state machine (FSM) task plans before any AI coding agent executes them. It enforces seven formal graph invariants—including backward-BFS co-reachability—and runs seeded stochastic path fuzzing using a compact `u32` bitmask engine in Python (`FSMSequenceEngine`, `PlanFuzzValidator`) with optional pure-safe Rust acceleration (`fsm-engine-rs`, `SplitMix64` PRNG).
 
-`statefuzz` is structured as a modular, locally verifiable oss repository following strict separation between data ingestion/parsing, deterministic core logic, and output serialization/reporting.
-
-## System Pipeline
+## 1. Dual-Plane Verification Pipeline
 
 ```text
-+--------------------+     +-----------------------+     +----------------------+
-|   Inputs / Specs   | --> |   Core Logic / Parse  | --> |  Verified Outputs    |
-| (files, args, API) |     | (deterministic rules) |     | (JSON, CSV, CLI/MCP) |
-+--------------------+     +-----------------------+     +----------------------+
-                                       |
-                                       v
-                           +-----------------------+
-                           |  Validation & Guards  |
-                           | (bounds, schema, SHA) |
-                           +-----------------------+
+  plan.md / FSM specification (<= 32 states, TaskState nodes)
+        |
+        v  1. Parse & Bitmask Encoding
+  u32 Adjacency Bitmasks (forward + reverse transition graphs)
+        |
+        +--> 2a. PlanFuzzValidator.validate_invariants()
+        |        |-- 7 formal graph invariants (determinism, bounds, start/terminal)
+        |        +-- Forward BFS reachability + Backward BFS co-reachability
+        |
+        +--> 2b. PlanFuzzValidator.fuzz_paths(trials=N, seed=S)
+        |        |-- Pure-Python stdlib fallback OR
+        |        +-- fsm-engine-rs (SplitMix64 deterministic walk fuzzer)
+        |
+        v  3. Decision Gate
+  PASS (verified TaskState sequence)  |  FAIL (exact invariant violation list)
 ```
 
-## Module Responsibilities
+## 2. Core Components & Real API Surface
 
-| Layer | Responsibility | Failure Boundary |
-| :--- | :--- | :--- |
-| Input / Parser | Reads local files, CLI flags, or structured payloads | Fails closed on malformed input or missing paths |
-| Core Engine | Applies deterministic domain logic and invariants | Pure functions; no silent exception swallowing |
-| Output / Export | Formats UTF-8 CSV, Markdown, JSON, or MCP responses | Atomic writes and deterministic ordering |
-| Verification | Automated tests and offline quickstart fixtures | CI-reproducible with zero external credentials |
+| Component | Symbol / Binary | Responsibility | Invariant |
+| :--- | :--- | :--- | :--- |
+| **Sequence Generator** | `statefuzz.FSMSequenceEngine` | Generates intent-scoped `TaskState` sequences (`generate_sequence(intent, is_mutation)`) | Deterministic under explicit `seed` |
+| **Invariant Validator** | `statefuzz.PlanFuzzValidator` | Parses `plan.md` FSMs and checks 7 formal graph invariants (`validate_invariants()`) | Zero unreachable or dead-end states |
+| **Path Fuzzer** | `PlanFuzzValidator.fuzz_paths()` | Executes bounded stochastic random walks (`trials`, `seed`) | Catches retry-loop cycle traps |
+| **CLI Runner** | `fsm-engine` (`validate`, `generate`) | Sub-second CI/CD pre-flight verification gate | Exit non-zero on invariant failure |
+| **Rust Worker** | `fsm-engine-rs` (`rust/Cargo.toml`) | Pure-safe Rust `SplitMix64` path-fuzzing accelerator | Bit-identical parity with Python |
 
-## Data Flow & Design Principles
+## 3. Formal Graph Invariants (7-Invariant Gate)
 
-- **Offline-First:** Core functionality executes locally without requiring live third-party services.
-- **Clean Boundaries:** Parsing, computation, and I/O remain decoupled for straightforward unit testing.
-- **Explicit Errors:** Invalid inputs raise descriptive exceptions rather than silently producing corrupted output.
-- **Minimal Dependencies:** Relies on standard library primitives and well-maintained ecosystem packages.
-- **Documentation Sync:** Architecture diagrams and CLI/API tables stay aligned with repository entry points.
+1. **Bounded State Space (`<= 32` states):** Every FSM maps cleanly into a single `u32` bitmask for constant-time set membership, union, and intersection without heap allocation inside hot loops.
+2. **Valid Start State:** Exactly one designated initial state exists inside the parsed plan graph.
+3. **Valid Terminal State(s):** At least one accepting terminal state exists and is explicitly declared.
+4. **Forward Reachability:** Forward BFS from the start state must visit every declared state; unreachable orphan states fail immediately.
+5. **Backward Co-Reachability:** Backward BFS from terminal states must reach every declared state; deadlock traps with no exit path to a terminal fail immediately.
+6. **Terminal Non-Leakage:** Terminal states may not have outgoing transitions that silently restart or leak execution back into active work states.
+7. **Bounded Cycle / Retry-Loop Safety:** Stochastic walks verify that retry loops terminate within configured step budgets rather than trapping agents indefinitely.
 
-## Runtime Guarantees & Verification
+## 4. Dual-Kernel Determinism & Rust Parity
 
-- **Determinism:** All core algorithms avoid hidden mutable global state and produce reproducible outputs given identical inputs and seeds.
-- **Safety Boundaries:** Input parsing enforces explicit bounds and sanitizes untrusted strings before rendering or persistence.
-- **Rust–Python Parity:** Where a `rust/` crate is present (`#![forbid(unsafe_code)]`), Python fallback modules preserve 1:1 behavioral parity.
-- **Zero Lock-In:** Local CLI execution requires no hosted SaaS backend, telemetry callback, or external API key.
-- **Testing:** Run `pytest -q` (and `cargo test --manifest-path rust/Cargo.toml` when Rust is present) before releasing changes.
+`statefuzz` uses the `SplitMix64` PRNG in both its pure-Python fallback and optional `fsm-engine-rs` binary. Given the same `(plan.md, trials, seed)`, both backends explore identical transition sequences and report matching pass/fail verdicts. When `fsm-engine-rs` is not compiled, Python runs seamlessly with zero third-party runtime dependencies.
 
-## Operational Runbook
+## 5. AIAG-VDA FMEA Controls
 
-1. Install dependencies in an isolated virtual environment (`uv venv && uv pip install -e .`).
-2. Run the smoke test / quickstart example to confirm local environment integrity.
-3. Execute automated checks and inspect exit codes (`0` = pass, non-zero = actionable failure).
-4. Review diffs before tagging a release or updating documentation cross-links.
+| Failure Mode | Potential Effect | Severity | Detection / Control | Mitigation |
+| :--- | :--- | :-: | :--- | :--- |
+| Unreachable state in `plan.md` | Dead workflow branch never tested | Medium | Forward BFS over `u32` bitmask | Reject plan in `validate_invariants()` |
+| Deadlock / non-co-reachable state | Agent hangs permanently | Critical | Backward BFS from terminal set | Emit exact trapped state IDs |
+| Outgoing edge from terminal state | Infinite restart / double execution | High | Terminal non-leakage check | Fail closed prior to execution |
+| Unbounded retry cycle | Token/cost exhaustion in LLM loop | High | Seeded `SplitMix64` stochastic walks | Flag cycle-trap step-budget overflow |
+| State count exceeds `u32` width (`>32`) | Bit-shift overflow | High | Explicit state-cardinality bound check | Fail loudly before bitmask construction |
+| Non-deterministic CI fuzz failure | Unreproducible flake | Medium | Explicit `--seed` parameter + `SplitMix64` | Replay exact failing seed locally |
+| Missing Rust binary in bare env | Broken CLI execution | Low | Automatic fallback to Python backend | Zero-dependency stdlib execution |
+| Ambiguous transition target in Markdown | Silently dropped edge | Medium | Strict parser validation | Surface explicit line/state error |
 
-## Failure Modes & Effects Analysis (AIAG-VDA FMEA)
+## 6. Operational & Performance Characteristics
 
-| ID | Failure Mode | Effect | S | O | D | Action Priority | Mitigation |
-| :--- | :--- | :--- | :-: | :-: | :-: | :-: | :--- |
-| F-01 | Malformed or unexpected input format | Parse error or incorrect output | 7 | 4 | 2 | Medium | Validate schema/inputs up front; fail closed |
-| F-02 | Missing optional runtime dependency | Feature unavailable at runtime | 5 | 4 | 2 | Low | Guard optional imports and provide clear install hint |
-| F-03 | Upstream markup or spec drift | Selector or contract mismatch | 6 | 4 | 3 | Medium | Pin offline test fixtures and surface explicit errors |
-| F-04 | Unbounded resource usage on large input | High latency or memory spike | 6 | 3 | 2 | Low | Enforce explicit timeouts and input size caps |
-| F-05 | Silent exception or partial write | Corrupted output artifact | 8 | 2 | 2 | Low | Propagate errors and avoid partial overwrite |
+- **Memory footprint:** `O(1)` bitmask state vectors (`u32`) for plans up to 32 states; zero external database or daemon required.
+- **Latency:** Millisecond-scale verification for `100–500` stochastic trials inside CI/CD pipelines or pre-execution hooks.
+- **Zero-egress execution:** All parsing, invariant checking, and fuzzing operate strictly on local files.
+- **CI integration:** Invoke `fsm-engine validate examples/valid_plan.md --trials 100` as a deterministic pre-flight gate.
 
-## Extension Points
+## 7. Packaging & Verification Layout
 
-- Add new fixture-backed tests under `tests/` whenever introducing parser or engine rules.
-- Keep examples under `examples/` runnable offline so users can verify behavior in under 30 seconds.
-- Document breaking interface changes in `CHANGELOG.md` and update `README.md` Quickstart snippets.
+- `pyproject.toml`: Python `>= 3.10` package configuration and `fsm-engine` console script entrypoint.
+- `rust/Cargo.toml`: Optional `#![forbid(unsafe_code)]` Rust acceleration crate building `fsm-engine-rs`.
+- `examples/valid_plan.md`: Reference FSM plan demonstrating valid 7-invariant structure.
+- `tests/`: Automated unit and integration verification suite.
 
-## See Also
+## 8. Design Trade-Offs
 
-- [README](../README.md)
-- [Competitive Research](COMPETITIVE_RESEARCH.md)
+- **Why `u32` bitmasks instead of general graph objects?** Up to 32 states covers virtually all single-task AI agent plans while keeping BFS operations allocation-free and trivial to verify in both Python and Rust.
+- **Why backward BFS + stochastic fuzzing?** Static invariants catch structural disconnects, while `SplitMix64` random walks expose probabilistic retry-loop traps across multi-branch transitions.
+- **Why optional Rust?** Most single-plan checks finish in milliseconds in pure Python; `fsm-engine-rs` accelerates high-trial CI sweeps without imposing a compiler requirement on casual users.
 
-## Security & Reliability Checklist
+## 9. Related Documentation
 
-- Validate all external inputs (paths, CLI flags, XML/HTML payloads, JSON frames) before processing.
-- Reject untrusted path traversal segments and avoid dynamic code evaluation (`eval`/`exec`).
-- Pin explicit timeouts on any optional network operations (`<= 15` seconds by default).
-- Enforce deterministic sorting when emitting CSV, JSON, or Markdown artifacts to prevent noisy diffs.
-- Never embed credentials, tokens, or personal data in fixtures, logs, or committed configuration files.
+- [README.md](../README.md) — Quickstart, CLI, and Python API overview.
+- [COMPETITIVE_RESEARCH.md](COMPETITIVE_RESEARCH.md) — Comparison vs Hypothesis, Atheris, AFLNet, StateAFL, BooFuzz, and TLA+.
 
-## Troubleshooting Matrix
+## 10. Extension Boundaries
 
-| Symptom | Likely Cause | Resolution |
-| :--- | :--- | :--- |
-| ImportError on optional dependency | Extra not installed in active venv | Install optional extra or run pure-stdlib fallback |
-| Unexpected empty output | Input file empty or format mismatch | Run bundled quickstart fixture to verify parser |
-| Test failure after local edit | Behavior drift or broken contract | Inspect `pytest -q` traceback and restore invariant |
-| Slow execution on large file | Unbounded input or missing Rust build | Build optional Rust core or split large batch |
+- Do **not** expand `statefuzz` into a distributed temporal logic checker; route concurrent multi-process safety proofs directly to `TLA+` / `Apalache`.
+- Do **not** couple `PlanFuzzValidator` to live LLM API calls; keep plan verification strictly offline, fast, and deterministic.
+- Preserve bit-identical `SplitMix64` transition semantics across both Python and `fsm-engine-rs` whenever modifying walk algorithms.
+- Keep all CLI exit codes deterministic so automated CI/CD gates and agent hooks can distinguish pass from invariant failure unambiguously.
+- Document any new graph invariant alongside a minimal failing fixture under `tests/` and an updated row in the FMEA table above.
 
-## Changelog & Versioning Guidance
+## 11. Sample `plan.md` Invariant Checklist
 
-- Follow Semantic Versioning (`MAJOR.MINOR.PATCH`) for CLI flags, public Python APIs, and output schemas.
-- Document every breaking change in `CHANGELOG.md` before tagging a release.
+- Single entry state declared unambiguously.
+- At least one terminal accepting state declared unambiguously.
+- Zero orphan states unreachable via forward BFS from entry.
+- Zero deadlock states unreachable via backward BFS from terminals.
+- Zero outgoing transitions from any terminal state.
+- Retry transitions explicitly bounded by maximum walk step count.
+- State cardinality `<= 32` so adjacency fits inside one `u32` bitmask.
+- Deterministic PRNG seed passed explicitly for CI reproducibility.
+- `fsm-engine validate` returns exit code `0` on valid plans.
+- `fsm-engine validate` returns non-zero with exact invariant IDs on invalid plans.
+- Both Python fallback and `fsm-engine-rs` agree identically on pass/fail verdicts.
+- Zero network calls executed during validation or fuzzing.
+- Zero writes performed outside stdout/stderr during `validate`.
+- `examples/valid_plan.md` passes under `--trials 100`.
+- `FSMSequenceEngine(seed=42)` reproduces identical sequences across runs.
+- Mutation flags (`is_mutation=True`) remain cleanly scoped to allowed transitions.
+- Documentation stays aligned with live CLI subcommands (`validate`, `generate`).
+- `cargo test` passes inside `rust/` when building optional acceleration.
